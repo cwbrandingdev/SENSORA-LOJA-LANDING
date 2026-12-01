@@ -6,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "workers_dev": false,
   "preview_urls": false,
+  "keep_vars": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -15,12 +16,6 @@
   },
   "images": {
     "binding": "IMAGES"
-  },
-  "vars": {
-    "NEXT_PUBLIC_API_URL": "https://backend-sensora-bright.fly.dev",
-    "NEXT_PUBLIC_GA_MEASUREMENT_ID": "G-DDZKQ3ERTQ",
-    "NEXT_PUBLIC_SENTRY_DSN": "https://fa8ce8ae013b23e31dd7d5e92cf46bd2@o4512220923363328.ingest.us.sentry.io/4512220958490624",
-    "NEXT_PUBLIC_SITE_URL": "https://sensorahome.com.br"
   },
   "services": [
     {
