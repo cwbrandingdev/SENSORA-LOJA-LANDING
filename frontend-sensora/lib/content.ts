@@ -624,7 +624,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "contato",
     question: "Como entro em contato com a Sensora?",
     answer:
-      "Se você tem conta, abra uma solicitação em Minha Conta → Suporte: a resposta chega por e-mail. Também atendemos por e-mail, em contato@sensorahome.com.br, e pelo Instagram @sensoramarketingsensorial. Razão social, CNPJ e endereço estão no rodapé do site.",
+      "Se você tem conta, abra uma solicitação em Minha Conta → Suporte: a resposta chega por e-mail. Também atendemos por e-mail, em contato@sensorahome.com.br, e pelo Instagram @sensorahome. Razão social, CNPJ e endereço estão no rodapé do site.",
   },
   {
     id: "arrependimento",
@@ -654,7 +654,7 @@ export const FOOTER_CONTENT = {
   social: [
     {
       label: "Instagram",
-      href: "https://www.instagram.com/sensoramarketingsensorial/",
+      href: "https://www.instagram.com/sensorahome/",
     },
   ],
 };

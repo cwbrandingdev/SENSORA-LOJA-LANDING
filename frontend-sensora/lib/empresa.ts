@@ -17,8 +17,8 @@ export const EMPRESA = {
   // Pós-venda/LGPD (trocas, defeito, nota fiscal, dados pessoais) — sempre o
   // destino de mailtoAssunto() abaixo, cujas chamadas hoje são só desse tipo.
   emailSuporte: "suporte@sensorahome.com.br",
-  instagram: "@sensoramarketingsensorial",
-  instagramUrl: "https://www.instagram.com/sensoramarketingsensorial/",
+  instagram: "@sensorhome",
+  instagramUrl: "https://www.instagram.com/sensorahome/",
   atualizadoEm: "28 de outubro de 2026",
 } as const;
 
