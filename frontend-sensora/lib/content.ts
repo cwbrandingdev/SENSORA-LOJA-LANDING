@@ -197,7 +197,7 @@ const VELAS_4_ESTACOES: Collection = {
   seoTitle: "Coleção 4 Estações: velas aromáticas veganas",
   seoDescription:
     "Coleção 4 Estações da Sensora: quatro velas aromáticas veganas de cera de coco, uma para cada estação do ano. Conheça Primavera, Verão, Outono e Inverno.",
-  heroImageSrc: "/images/hero/velas.png",
+  heroImageSrc: "/images/hero/velas.webp",
   heroImageAlt:
     "Kit de velas aromáticas 4 Estações da Sensora, com as quatro velas lado a lado sobre uma bancada",
   items: [
@@ -523,7 +523,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     ctaLabel: "Conhecer",
     ctaHref: getCategoryHref("velas"),
     imageAlt: "Velas aromáticas Sensora",
-    imageSrc: "/images/hero/velas.png",
+    imageSrc: "/images/hero/velas.webp",
     imageSrcMobile: "/mobile/velas.jpg.jpeg",
   },
 ];
