@@ -2,9 +2,12 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomInt } from 'crypto';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PerfilUsuario } from '../usuarios/enums/perfil-usuario.enum';
 
 const CODIGO_VALIDADE_MS = 10 * 60 * 1000;
-const DISPOSITIVO_VALIDADE_MS = 7 * 24 * 60 * 60 * 1000;
+const DIA_MS = 24 * 60 * 60 * 1000;
+const DIAS_LEMBRADO_CLIENTE = 90;
+const DIAS_LEMBRADO_EQUIPE = 7;
 const MAX_TENTATIVAS = 5;
 const CODIGO_INVALIDO = 'Código inválido ou expirado';
 
@@ -72,7 +75,10 @@ export class CodigoLoginService {
       data: { tentativas: { increment: 1 } },
     });
     const registro = count
-      ? await this.prisma.codigoLogin.findUnique({ where: { desafioId } })
+      ? await this.prisma.codigoLogin.findUnique({
+          where: { desafioId },
+          include: { usuario: { select: { perfil: true } } },
+        })
       : null;
     if (!registro || registro.codigoHash !== this.hash(codigo)) {
       throw new UnauthorizedException(CODIGO_INVALIDO);
@@ -87,11 +93,15 @@ export class CodigoLoginService {
     }
 
     const dispositivoToken = randomBytes(32).toString('hex');
+    const dias =
+      registro.usuario.perfil === PerfilUsuario.CLIENTE
+        ? DIAS_LEMBRADO_CLIENTE
+        : DIAS_LEMBRADO_EQUIPE;
     await this.prisma.dispositivoConfiavel.create({
       data: {
         usuarioId: registro.usuarioId,
         tokenHash: this.hash(dispositivoToken),
-        expiraEm: new Date(Date.now() + DISPOSITIVO_VALIDADE_MS),
+        expiraEm: new Date(Date.now() + dias * DIA_MS),
       },
     });
     return { usuarioId: registro.usuarioId, dispositivoToken };

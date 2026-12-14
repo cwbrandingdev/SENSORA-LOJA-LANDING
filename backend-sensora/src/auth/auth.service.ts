@@ -158,13 +158,12 @@ export class AuthService {
     return { ...tokens, dispositivo_token: dispositivoToken };
   }
 
-  // Só contas da equipe, em aparelho que ainda não confirmou o código.
+  // Todas as contas, em aparelho que ainda não confirmou o código.
   // LOGIN_CODIGO_DESATIVADO=true é a saída de emergência se o e-mail falhar.
   private async precisaDeCodigo(
     usuario: Usuario,
     dispositivoToken?: string,
   ): Promise<boolean> {
-    if (usuario.perfil === PerfilUsuario.CLIENTE) return false;
     if (this.configService.get('LOGIN_CODIGO_DESATIVADO') === 'true') {
       return false;
     }
