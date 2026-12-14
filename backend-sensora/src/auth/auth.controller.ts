@@ -16,10 +16,15 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
+import { VerificarCodigoDto } from './dto/verificar-codigo.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
-import { AuthToken } from './entities/auth-token.entity';
+import {
+  AuthToken,
+  AuthTokenComDispositivo,
+  CodigoNecessario,
+} from './entities/auth-token.entity';
 import { ChangePasswordResponse } from './entities/change-password-response.entity';
 import { ForgotPasswordResponse } from './entities/forgot-password-response.entity';
 import { LogoutResponse } from './entities/logout-response.entity';
@@ -57,8 +62,16 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() loginDto: LoginDto): Promise<AuthToken> {
+  login(@Body() loginDto: LoginDto): Promise<AuthToken | CodigoNecessario> {
     return this.authService.login(loginDto);
+  }
+
+  @Post('verificar-codigo')
+  @HttpCode(HttpStatus.OK)
+  verificarCodigo(
+    @Body() dto: VerificarCodigoDto,
+  ): Promise<AuthTokenComDispositivo> {
+    return this.authService.verificarCodigo(dto);
   }
 
   @Post('register')

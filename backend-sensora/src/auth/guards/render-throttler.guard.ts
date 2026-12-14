@@ -139,6 +139,11 @@ function origemEhConfiavel(ipConexao: string | undefined): boolean {
 @Injectable()
 export class CloudflareAwareThrottlerGuard extends ThrottlerGuard {
   protected async getTracker(req: Record<string, any>): Promise<string> {
+    const flyClientIp = req.headers?.['fly-client-ip'];
+    if (process.env.FLY_APP_NAME && typeof flyClientIp === 'string') {
+      return flyClientIp;
+    }
+
     if (process.env.NODE_ENV === 'production') {
       // IP da conexão TCP em si, nunca um header — não pode ser forjado
       // pelo cliente. req.ip como fallback só para robustez caso req.socket

@@ -19,6 +19,7 @@ import { AtualizarMeusDadosDto } from '../usuarios/dto/atualizar-meus-dados.dto'
 import { Usuario, UsuarioPublico } from '../usuarios/entities/usuario.entity';
 import { PerfilUsuario } from '../usuarios/enums/perfil-usuario.enum';
 import { UsuariosService } from '../usuarios/usuarios.service';
+import { CodigoLoginService } from './codigo-login.service';
 import { AlterarMinhaSenhaDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -26,8 +27,13 @@ import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { VerificarCodigoDto } from './dto/verificar-codigo.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
-import { AuthToken } from './entities/auth-token.entity';
+import {
+  AuthToken,
+  AuthTokenComDispositivo,
+  CodigoNecessario,
+} from './entities/auth-token.entity';
 import { ChangePasswordResponse } from './entities/change-password-response.entity';
 import { ForgotPasswordResponse } from './entities/forgot-password-response.entity';
 import { LogoutResponse } from './entities/logout-response.entity';
@@ -92,9 +98,10 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
+    private readonly codigoLoginService: CodigoLoginService,
   ) {}
 
-  async login(loginDto: LoginDto): Promise<AuthToken> {
+  async login(loginDto: LoginDto): Promise<AuthToken | CodigoNecessario> {
     const usuario = await this.usuariosService.buscarPorEmail(loginDto.email);
 
     // E-mail inexistente também passa pelo bcrypt (contra um hash fixo),
@@ -121,7 +128,50 @@ export class AuthService {
       });
     }
 
+    if (await this.precisaDeCodigo(usuario, loginDto.dispositivoToken)) {
+      const desafioId = await this.codigoLoginService.enviarCodigo(
+        usuario.id,
+        usuario.email,
+      );
+      return { desafioId };
+    }
+
     return this.gerarParDeTokens(usuario.id, usuario.email, usuario.perfil);
+  }
+
+  async verificarCodigo(
+    dto: VerificarCodigoDto,
+  ): Promise<AuthTokenComDispositivo> {
+    const { usuarioId, dispositivoToken } =
+      await this.codigoLoginService.confirmarCodigo(dto.desafioId, dto.codigo);
+
+    const usuario = await this.usuariosService.buscarAtivoPorId(usuarioId);
+    if (!usuario || !usuario.ativo) {
+      throw new UnauthorizedException('Credenciais inválidas');
+    }
+
+    const tokens = await this.gerarParDeTokens(
+      usuario.id,
+      usuario.email,
+      usuario.perfil,
+    );
+    return { ...tokens, dispositivo_token: dispositivoToken };
+  }
+
+  // Só contas da equipe, em aparelho que ainda não confirmou o código.
+  // LOGIN_CODIGO_DESATIVADO=true é a saída de emergência se o e-mail falhar.
+  private async precisaDeCodigo(
+    usuario: Usuario,
+    dispositivoToken?: string,
+  ): Promise<boolean> {
+    if (usuario.perfil === PerfilUsuario.CLIENTE) return false;
+    if (this.configService.get('LOGIN_CODIGO_DESATIVADO') === 'true') {
+      return false;
+    }
+    return !(await this.codigoLoginService.dispositivoConhecido(
+      usuario.id,
+      dispositivoToken,
+    ));
   }
 
   // Etapa 6.4 (Confirmação de e-mail) — cadastro público (CLIENTE) sempre
@@ -256,6 +306,7 @@ export class AuthService {
     // continuaria válido depois — a troca de senha precisa encerrar todas as
     // sessões existentes, não só bloquear login com a senha antiga.
     await this.usuariosService.revogarTodosRefreshTokensAtivos(usuario.id);
+    await this.codigoLoginService.esquecerDispositivos(usuario.id);
 
     await this.avisarSenhaAlterada(usuario.id);
 
@@ -719,6 +770,7 @@ export class AuthService {
       dto.senhaAtual,
       dto.novaSenha,
     );
+    await this.codigoLoginService.esquecerDispositivos(usuarioId);
     await this.avisarSenhaAlterada(usuarioId);
     return { message: 'Senha alterada com sucesso.' };
   }

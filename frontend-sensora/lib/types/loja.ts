@@ -99,6 +99,15 @@ export type AuthResponse = {
 export type LoginPayload = {
   email: string;
   senha: string;
+  dispositivoToken?: string;
+};
+
+// Em aparelho novo, a equipe recebe um desafio no lugar dos tokens.
+export type LoginResponse = AuthResponse | { desafioId: string };
+
+export type VerificarCodigoPayload = {
+  desafioId: string;
+  codigo: string;
 };
 
 export type RegisterPayload = {

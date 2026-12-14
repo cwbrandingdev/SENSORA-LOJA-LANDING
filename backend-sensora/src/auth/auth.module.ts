@@ -6,6 +6,7 @@ import { MailModule } from '../mail/mail.module';
 import { UsuariosModule } from '../usuarios/usuarios.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { CodigoLoginService } from './codigo-login.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
@@ -25,7 +26,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, CodigoLoginService, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

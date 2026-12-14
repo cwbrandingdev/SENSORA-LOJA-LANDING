@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { PerfilUsuario } from '../usuarios/enums/perfil-usuario.enum';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { AuthService } from './auth.service';
+import { CodigoLoginService } from './codigo-login.service';
 
 // Etapa 6.4 (Confirmação de e-mail) — primeira suíte de testes automatizados
 // de AuthService neste projeto. Cobre especificamente o fluxo novo
@@ -106,6 +107,15 @@ describe('AuthService', () => {
           useValue: { get: (key: string) => configValues[key] },
         },
         { provide: MailService, useValue: mailService },
+        {
+          provide: CodigoLoginService,
+          useValue: {
+            dispositivoConhecido: jest.fn().mockResolvedValue(true),
+            enviarCodigo: jest.fn(),
+            confirmarCodigo: jest.fn(),
+            esquecerDispositivos: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

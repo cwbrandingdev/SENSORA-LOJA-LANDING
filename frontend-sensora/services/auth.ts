@@ -7,16 +7,28 @@ import type {
   AuthResponse,
   ForgotPasswordPayload,
   LoginPayload,
+  LoginResponse,
   MessageResponse,
   RegisterPayload,
   ResendVerificationPayload,
   ResetPasswordPayload,
   Usuario,
+  VerificarCodigoPayload,
   VerifyEmailPayload,
 } from "@/lib/types/loja";
 
-export async function login(data: LoginPayload): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>("/auth/login", data);
+export async function login(data: LoginPayload): Promise<LoginResponse> {
+  const response = await api.post<LoginResponse>("/auth/login", data);
+  return response.data;
+}
+
+export async function verificarCodigo(
+  data: VerificarCodigoPayload,
+): Promise<AuthResponse & { dispositivo_token: string }> {
+  const response = await api.post<AuthResponse & { dispositivo_token: string }>(
+    "/auth/verificar-codigo",
+    data,
+  );
   return response.data;
 }
 

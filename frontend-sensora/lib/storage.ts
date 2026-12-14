@@ -77,6 +77,19 @@ export function sessaoDoNavegadorAcabou(): boolean {
   return !document.cookie.split("; ").some((cookie) => cookie.startsWith(`${TOKEN_KEY}=`));
 }
 
+// Aparelho que já confirmou o código de login. Fica depois do logout.
+const DISPOSITIVO_KEY = "sensora_dispositivo";
+
+export function getDispositivoToken(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return window.localStorage.getItem(DISPOSITIVO_KEY) ?? undefined;
+}
+
+export function setDispositivoToken(token: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(DISPOSITIVO_KEY, token);
+}
+
 export function getRefreshToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(REFRESH_TOKEN_KEY);

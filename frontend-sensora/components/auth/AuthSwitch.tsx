@@ -54,8 +54,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { isAxiosError } from "axios";
 import { Mail, Lock, User, Phone, Eye, EyeOff, X } from "lucide-react";
-import { login, register as registerUser } from "@/services/auth";
-import { setLembrar, setRefreshToken, setToken } from "@/lib/storage";
+import {
+  login,
+  register as registerUser,
+  verificarCodigo,
+} from "@/services/auth";
+import {
+  getDispositivoToken,
+  setDispositivoToken,
+  setLembrar,
+  setRefreshToken,
+  setToken,
+} from "@/lib/storage";
 import { isDestinoInternoValido } from "@/lib/auth-redirect";
 import { ROUTES } from "@/lib/routes";
 import {
@@ -174,6 +184,10 @@ function SignInForm({ active }: { active: boolean }) {
   const [senhaVisivel, setSenhaVisivel] = useState(false);
   // Fora do formulário validado: não faz parte do que é enviado à API.
   const [lembrarDeMim, setLembrarDeMim] = useState(false);
+  // Preenchido quando o backend pede o código enviado por e-mail.
+  const [desafioId, setDesafioId] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [conferindo, setConferindo] = useState(false);
   const toast = useToast();
 
   const {
@@ -188,60 +202,153 @@ function SignInForm({ active }: { active: boolean }) {
     setServerError("");
 
     try {
-      const { access_token, refresh_token } = await login(data);
-      // Antes do token: o cookie da sessão depende da escolha.
-      setLembrar(lembrarDeMim);
-      setToken(access_token);
-      setRefreshToken(refresh_token);
-      markAuthenticated();
-
-      // Task 7: se veio de um fluxo protegido (ex.: /loja/checkout), volta
-      // exatamente para lá em vez da Landing Page — só quando o parâmetro é
-      // um caminho interno de verdade (isDestinoInternoValido recusa URL
-      // absoluta e "//host", que abririam um open redirect via ?redirect=).
-      const redirectParam = searchParams.get("redirect");
-      if (isDestinoInternoValido(redirectParam)) {
-        router.push(redirectParam);
+      const resposta = await login({
+        ...data,
+        dispositivoToken: getDispositivoToken(),
+      });
+      if ("desafioId" in resposta) {
+        setCodigo("");
+        setDesafioId(resposta.desafioId);
         return;
       }
 
-      // Etapa (Redirecionamento pós-login) — sem ?redirect=, todo login
-      // bem-sucedido vai direto para a Landing Page ("/"), independente do
-      // perfil (CLIENTE, ADMIN, VENDEDOR ou qualquer outro autorizado pelo
-      // sistema). Não existe mais decisão de rota por perfil aqui.
-      router.push("/");
+      concluirEntrada(resposta.access_token, resposta.refresh_token);
     } catch (error) {
-      // Confirmação obrigatória de e-mail — backend responde 403 com
-      // code: "EMAIL_NAO_VERIFICADO" (ver AuthService.login,
-      // backend-sensora) só depois de já validar a senha, então chegar
-      // aqui já prova que o e-mail/senha digitados são os corretos. Redireciona
-      // para a tela de confirmação em vez de mostrar "credenciais inválidas",
-      // já preenchendo o e-mail para facilitar o reenvio.
-      const codigoErro = isAxiosError(error)
-        ? (error.response?.data as { code?: string } | undefined)?.code
-        : undefined;
-      if (
-        isAxiosError(error) &&
-        error.response?.status === 403 &&
-        codigoErro === "EMAIL_NAO_VERIFICADO"
-      ) {
-        router.push(
-          `${ROUTES.CONFIRM_EMAIL}?email=${encodeURIComponent(data.email)}`,
-        );
-        return;
-      }
-
-      if (isAxiosError(error) && error.response?.status === 401) {
-        // Etapa (Toast de login) — credenciais inválidas passam a usar o
-        // Toast de erro (canto inferior direito, mesmo ToastProvider já
-        // montado por AuthSwitch para o cadastro) em vez da mensagem inline.
-        // Qualquer outro erro (rede/servidor indisponível, abaixo) continua
-        // inline via `serverError` — só este caso específico mudou.
-        toast.error("Email ou senha inválidos.");
-      } else {
-        setServerError("Não foi possível conectar ao servidor.");
-      }
+      tratarErroDeLogin(error, data.email);
     }
+  }
+
+  function concluirEntrada(accessToken: string, refreshToken: string) {
+    // Antes do token: o cookie da sessão depende da escolha.
+    setLembrar(lembrarDeMim);
+    setToken(accessToken);
+    setRefreshToken(refreshToken);
+    markAuthenticated();
+
+    // Task 7: se veio de um fluxo protegido (ex.: /loja/checkout), volta
+    // exatamente para lá em vez da Landing Page — só quando o parâmetro é
+    // um caminho interno de verdade (isDestinoInternoValido recusa URL
+    // absoluta e "//host", que abririam um open redirect via ?redirect=).
+    const redirectParam = searchParams.get("redirect");
+    if (isDestinoInternoValido(redirectParam)) {
+      router.push(redirectParam);
+      return;
+    }
+
+    // Etapa (Redirecionamento pós-login) — sem ?redirect=, todo login
+    // bem-sucedido vai direto para a Landing Page ("/"), independente do
+    // perfil (CLIENTE, ADMIN, VENDEDOR ou qualquer outro autorizado pelo
+    // sistema). Não existe mais decisão de rota por perfil aqui.
+    router.push("/");
+  }
+
+  function tratarErroDeLogin(error: unknown, email: string) {
+    // Confirmação obrigatória de e-mail — backend responde 403 com
+    // code: "EMAIL_NAO_VERIFICADO" (ver AuthService.login,
+    // backend-sensora) só depois de já validar a senha, então chegar
+    // aqui já prova que o e-mail/senha digitados são os corretos. Redireciona
+    // para a tela de confirmação em vez de mostrar "credenciais inválidas",
+    // já preenchendo o e-mail para facilitar o reenvio.
+    const codigoErro = isAxiosError(error)
+      ? (error.response?.data as { code?: string } | undefined)?.code
+      : undefined;
+    if (
+      isAxiosError(error) &&
+      error.response?.status === 403 &&
+      codigoErro === "EMAIL_NAO_VERIFICADO"
+    ) {
+      router.push(
+        `${ROUTES.CONFIRM_EMAIL}?email=${encodeURIComponent(email)}`,
+      );
+      return;
+    }
+
+    if (isAxiosError(error) && error.response?.status === 401) {
+      // Etapa (Toast de login) — credenciais inválidas passam a usar o
+      // Toast de erro (canto inferior direito, mesmo ToastProvider já
+      // montado por AuthSwitch para o cadastro) em vez da mensagem inline.
+      // Qualquer outro erro (rede/servidor indisponível, abaixo) continua
+      // inline via `serverError` — só este caso específico mudou.
+      toast.error("Email ou senha inválidos.");
+    } else {
+      setServerError("Não foi possível conectar ao servidor.");
+    }
+  }
+
+  async function confirmarCodigo(evento: React.FormEvent) {
+    evento.preventDefault();
+    setServerError("");
+    setConferindo(true);
+    try {
+      const resposta = await verificarCodigo({ desafioId, codigo });
+      setDispositivoToken(resposta.dispositivo_token);
+      concluirEntrada(resposta.access_token, resposta.refresh_token);
+    } catch (error) {
+      setServerError(getErrorMessage(error, "Não foi possível conferir o código."));
+    } finally {
+      setConferindo(false);
+    }
+  }
+
+  if (desafioId) {
+    return (
+      <form
+        className="authswitch-form authswitch-sign-in-form"
+        onSubmit={confirmarCodigo}
+        inert={!active}
+        aria-hidden={!active}
+      >
+        <h2 className="authswitch-title">Confirme o acesso</h2>
+        <p className="authswitch-subtitle">
+          Enviamos um código de 6 números para o seu e-mail.
+        </p>
+
+        <div className="authswitch-field">
+          <label htmlFor="login-codigo" className="sr-only">
+            Código
+          </label>
+          <div className="authswitch-input-field">
+            <span className="authswitch-input-icon">
+              <Lock className="h-[18px] w-[18px]" />
+            </span>
+            <input
+              id="login-codigo"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="Código"
+              maxLength={6}
+              autoFocus
+              value={codigo}
+              onChange={(evento) => setCodigo(evento.target.value.replace(/\D/g, ""))}
+            />
+          </div>
+        </div>
+
+        {serverError && (
+          <p role="alert" className="authswitch-alert">
+            {serverError}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className="authswitch-btn"
+          disabled={conferindo || codigo.length !== 6}
+        >
+          {conferindo ? "Conferindo..." : "Confirmar"}
+        </button>
+        <button
+          type="button"
+          className="authswitch-back-link"
+          onClick={() => {
+            setDesafioId("");
+            setServerError("");
+          }}
+        >
+          Voltar e tentar de novo
+        </button>
+      </form>
+    );
   }
 
   return (

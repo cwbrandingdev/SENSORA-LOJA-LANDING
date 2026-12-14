@@ -88,6 +88,8 @@ model Usuario {
   // Alertas operacionais que o admin dispensou no sininho/painel (GET
   // /alertas continua sendo agregação; isto só oculta até a causa sumir).
   alertasExcluidos        EstadoAlertaAdmin[]
+  codigosLogin            CodigoLogin[]
+  dispositivos            DispositivoConfiavel[]
 }
 
 // Task 8 (Carrinho/Checkout) — endereços de entrega do próprio usuário
@@ -154,6 +156,28 @@ model RefreshToken {
   expiresAt DateTime
   revokedAt DateTime?
   createdAt DateTime  @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+model CodigoLogin {
+  id         Int      @id @default(autoincrement())
+  desafioId  String   @unique
+  codigoHash String
+  usuarioId  Int
+  tentativas Int      @default(0)
+  expiraEm   DateTime
+  criadoEm   DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+model DispositivoConfiavel {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  usuarioId Int
+  expiraEm  DateTime
+  criadoEm  DateTime @default(now())
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
